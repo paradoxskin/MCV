@@ -1,12 +1,5 @@
 #!/bin/bash
 
-if [[ "$1" != "-t" ]]; then
-    read -r content
-    echo "$content" > /tmp/sdcmd
-    tmux display-panes -d 0 "run-shell \"$0 -t %% $@\""
-    exit 0
-fi
-
 while [ "$#" -gt 0 ]; do
     case "$1" in
         -t)
@@ -17,13 +10,19 @@ while [ "$#" -gt 0 ]; do
         -N)
             went=1
             shift
-            ;;
-        *)
-            echo "unknown arg: $1"
+            ;; *) echo "unknown arg: $1"
             shift
             ;;
     esac
 done
+
+if [[ "$target" == "" ]]; then
+    target=$(tmux display-panes 'run-shell "echo %% "')
+fi
+
+if [[ ! "$target" =~ ^%[0-9] ]]; then
+    exit 1
+fi
 
 if [[ "$TMUX_PANE" == "$target" ]]; then
     exit 1
@@ -32,5 +31,5 @@ if [[ "$went" == "1" ]]; then
     tmux select-pane -t $target
 fi
 
-in=$(cat /tmp/sdcmd)
-(sleep 0.1 && eval "tmux send -t $target $in" &)
+read -r iin
+eval "tmux send -t $target $iin"
