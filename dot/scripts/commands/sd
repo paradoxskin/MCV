@@ -10,7 +10,13 @@ while [ "$#" -gt 0 ]; do
         -N)
             went=1
             shift
-            ;; *) echo "unknown arg: $1"
+            ;;
+        -K)
+            target=$(cat /tmp/sd.target)
+            shift
+            ;;
+        *)
+            echo "unknown arg: $1"
             shift
             ;;
     esac
@@ -23,13 +29,15 @@ fi
 if [[ ! "$target" =~ ^%[0-9] ]]; then
     exit 1
 fi
-
 if [[ "$TMUX_PANE" == "$target" ]]; then
     exit 1
 fi
+
 if [[ "$went" == "1" ]]; then
     tmux select-pane -t $target
 fi
 
 read -r iin
 eval "tmux send -t $target $iin"
+
+echo $target > /tmp/sd.target
